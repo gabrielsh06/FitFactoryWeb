@@ -1,0 +1,456 @@
+<div class="clases-page">
+  <!-- ENCABEZADO Y BOTÓN + NUEVA CLASE -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="header-badge">
+        <app-badge variant="admin" text="PROGRAMACIÓN & GESTIÓN DE AFORO" [showDot]="true"></app-badge>
+      </div>
+      <h1 class="page-title">Gestión de Clases Grupales</h1>
+      <p class="page-desc">
+        Configura el itinerario semanal, asigna entrenadores, controla cupos en tiempo real y gestiona cancelaciones.
+      </p>
+    </div>
+    <div class="header-actions">
+      <!-- Botón Nuevo -->
+      <button 
+        class="btn-new-clase" 
+        (click)="abrirModalCrear()" 
+        type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>+ NUEVA CLASE</span>
+      </button>
+
+      <!-- Selector de Vista (Cards vs Tabla) -->
+      <div class="view-toggle-group">
+        <button 
+          class="btn-toggle-view" 
+          [class.active]="viewMode() === 'CARDS'" 
+          (click)="viewMode.set('CARDS')" 
+          type="button" 
+          title="Vista de cuadrícula">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </button>
+        <button 
+          class="btn-toggle-view" 
+          [class.active]="viewMode() === 'TABLE'" 
+          (click)="viewMode.set('TABLE')" 
+          type="button" 
+          title="Vista de tabla compacta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="8" y1="6" x2="21" y2="6"></line>
+            <line x1="8" y1="12" x2="21" y2="12"></line>
+            <line x1="8" y1="18" x2="21" y2="18"></line>
+            <line x1="3" y1="6" x2="3.01" y2="6"></line>
+            <line x1="3" y1="12" x2="3.01" y2="12"></line>
+            <line x1="3" y1="18" x2="3.01" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Refrescar -->
+      <button 
+        class="btn-refresh" 
+        (click)="cargarClases()" 
+        [disabled]="loading() || saving()"
+        type="button"
+        title="Actualizar catálogo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" [class.spinning]="loading()">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ALERTAS -->
+  <div class="alert alert-success" *ngIf="successMessage()" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span>{{ successMessage() }}</span>
+  </div>
+
+  <div class="alert alert-error" *ngIf="errorMessage()" role="alert">
+    <span>{{ errorMessage() }}</span>
+  </div>
+
+  <!-- TARJETAS DE MÉTRICAS RÁPIDAS -->
+  <section class="stats-grid" aria-label="Métricas de clases">
+    <div class="stat-card">
+      <div class="stat-label">Programadas Hoy</div>
+      <strong class="stat-value text-blue">{{ clasesHoy() }}</strong>
+      <span class="stat-sub">Sesiones grupales</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Ocupación Promedio</div>
+      <strong class="stat-value text-success">{{ tasaOcupacionPromedio() }}%</strong>
+      <span class="stat-sub">Cupos reservados en total</span>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Cupos Libres Globales</div>
+      <strong class="stat-value text-purple">{{ cuposTotalesDisponibles() }}</strong>
+      <span class="stat-sub">Espacios listos para reserva</span>
+    </div>
+  </section>
+
+  <!-- BARRA DE FILTROS -->
+  <section class="filters-bar" aria-label="Filtros de clases">
+    <div class="search-box">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input 
+        type="text" 
+        placeholder="Buscar por disciplina, entrenador o sala..." 
+        [ngModel]="searchQuery()" 
+        (ngModelChange)="searchQuery.set($event)"
+        class="search-input" />
+      <button 
+        *ngIf="searchQuery()" 
+        class="btn-clear" 
+        (click)="searchQuery.set('')"
+        type="button">✕</button>
+    </div>
+
+    <!-- Filtro Categoría -->
+    <div class="filter-group">
+      <label for="filtroCategoria" class="filter-label">Categoría:</label>
+      <select 
+        id="filtroCategoria" 
+        [ngModel]="filterCategoria()" 
+        (ngModelChange)="filterCategoria.set($event)" 
+        class="filter-select">
+        <option value="TODAS">Todas las disciplinas</option>
+        <option value="Funcional">Funcional / HIIT</option>
+        <option value="Cardio">Cardio / Spinning</option>
+        <option value="Fuerza">Fuerza / Cross</option>
+        <option value="Mente">Yoga / Pilates</option>
+      </select>
+    </div>
+
+    <!-- Filtro Estado -->
+    <div class="filter-group">
+      <label for="filtroEstado" class="filter-label">Estado:</label>
+      <select 
+        id="filtroEstado" 
+        [ngModel]="filterEstado()" 
+        (ngModelChange)="filterEstado.set($event)" 
+        class="filter-select">
+        <option value="TODOS">Todos los estados</option>
+        <option value="PROGRAMADA">Programada</option>
+        <option value="EN_CURSO">En Curso</option>
+        <option value="FINALIZADA">Finalizada</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 1: CARDS / TARJETAS EN CUADRÍCULA                               -->
+  <!-- ===================================================================== -->
+  <div class="cards-grid" *ngIf="viewMode() === 'CARDS' && !loading()">
+    <div 
+      *ngFor="let clase of filteredClases()" 
+      class="clase-card">
+      <header class="card-header">
+        <div class="card-badge-row">
+          <span class="cat-pill">{{ clase.categoria }}</span>
+          <app-badge 
+            [variant]="getBadgeVariant(clase.estado)" 
+            [text]="clase.estado || 'PROGRAMADA'">
+          </app-badge>
+        </div>
+        <h2 class="clase-title">{{ clase.titulo }}</h2>
+        <span class="clase-instructor">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          {{ clase.nombreEntrenador || 'Staff FitFactory' }}
+        </span>
+      </header>
+
+      <div class="card-body">
+        <div class="time-location-row">
+          <div class="info-bubble">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>{{ clase.fechaHoraInicio | date:'HH:mm' }} - {{ clase.fechaHoraFin | date:'HH:mm' }}</span>
+          </div>
+
+          <div class="info-bubble">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>{{ clase.sala }}</span>
+          </div>
+        </div>
+
+        <div class="date-row">
+          <span>Fecha: <strong>{{ clase.fechaHoraInicio | date:'EEEE, dd MMM' }}</strong></span>
+        </div>
+
+        <!-- Barra de Progreso de Cupos -->
+        <div class="cupos-meter-section">
+          <div class="cupos-meta">
+            <span>Aforo: <strong>{{ clase.cuposOcupados }} / {{ clase.cuposTotales }} cupos</strong></span>
+            <span class="cupos-disp text-success">{{ clase.cuposDisponibles }} libres</span>
+          </div>
+          <div class="progress-track">
+            <div 
+              class="progress-fill" 
+              [ngClass]="getBarColorClass(getPorcentajeOcupacion(clase))"
+              [style.width.%]="getPorcentajeOcupacion(clase)">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="card-footer">
+        <button 
+          class="btn-card-edit" 
+          (click)="abrirModalEditar(clase)" 
+          type="button">
+          Editar
+        </button>
+        <button 
+          class="btn-card-delete" 
+          (click)="confirmarCancelar(clase, $event)" 
+          type="button">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VISTA 2: TABLA COMPACTA                                               -->
+  <!-- ===================================================================== -->
+  <div class="table-container" *ngIf="viewMode() === 'TABLE' && !loading()">
+    <table class="clases-table" aria-label="Tabla de clases grupales">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Disciplina</th>
+          <th>Entrenador</th>
+          <th>Horario</th>
+          <th>Sala</th>
+          <th>Aforo & Cupos</th>
+          <th>Estado</th>
+          <th class="text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let clase of filteredClases()">
+          <td class="col-id">#{{ clase.id }}</td>
+          <td class="col-title">
+            <strong>{{ clase.titulo }}</strong>
+            <span class="sub-cat">{{ clase.categoria }}</span>
+          </td>
+          <td class="col-coach">{{ clase.nombreEntrenador || 'Staff' }}</td>
+          <td class="col-schedule">
+            <span>{{ clase.fechaHoraInicio | date:'dd/MM HH:mm' }}</span>
+          </td>
+          <td class="col-room">{{ clase.sala }}</td>
+          <td class="col-cupos">
+            <span>{{ clase.cuposOcupados }}/{{ clase.cuposTotales }} ({{ getPorcentajeOcupacion(clase) }}%)</span>
+          </td>
+          <td class="col-badge">
+            <app-badge [variant]="getBadgeVariant(clase.estado)" [text]="clase.estado || 'PROGRAMADA'"></app-badge>
+          </td>
+          <td class="col-actions text-right">
+            <button class="btn-action-sm" (click)="abrirModalEditar(clase)" type="button">Editar</button>
+            <button class="btn-action-sm btn-danger" (click)="confirmarCancelar(clase, $event)" type="button">Cancelar</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SKELETON LOADING -->
+  <div class="cards-grid" *ngIf="loading()">
+    <div *ngFor="let i of [1,2,3,4,5,6]" class="skeleton-card">
+      <div class="skeleton-bar h-24 mb-12"></div>
+      <div class="skeleton-bar h-16 mb-8"></div>
+      <div class="skeleton-bar h-16 w-50 mb-16"></div>
+      <div class="skeleton-bar h-32 mb-12"></div>
+    </div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state-card" *ngIf="!loading() && filteredClases().length === 0">
+    <div class="empty-content">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M12 6v6l4 2"></path>
+      </svg>
+      <h3>No hay clases programadas</h3>
+      <p>No se encontraron resultados con los filtros actuales o no hay itinerario creado.</p>
+      <button class="btn-new-clase mt-12" (click)="abrirModalCrear()" type="button">+ Crear la Primera Clase</button>
+    </div>
+  </div>
+
+  <!-- PAGINADOR -->
+  <footer class="pagination-footer">
+    <div class="pagination-info">
+      <span>
+        Página <strong>{{ currentPage() + 1 }}</strong> de <strong>{{ totalPages() || 1 }}</strong> 
+        (Total: <strong>{{ totalElements() }}</strong> clases)
+      </span>
+      <div class="page-size-selector">
+        <label for="clasesPageSize">Mostrar:</label>
+        <select 
+          id="clasesPageSize" 
+          [ngModel]="pageSize()" 
+          (ngModelChange)="cambiarPageSize($event)">
+          <option [ngValue]="6">6</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="20">20</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="pagination-controls">
+      <button class="btn-page" [disabled]="currentPage() === 0 || loading()" (click)="cambiarPagina(0)" type="button">«</button>
+      <button class="btn-page" [disabled]="currentPage() === 0 || loading()" (click)="cambiarPagina(currentPage() - 1)" type="button">‹</button>
+      <span class="page-number-display">{{ currentPage() + 1 }}</span>
+      <button class="btn-page" [disabled]="currentPage() >= totalPages() - 1 || loading()" (click)="cambiarPagina(currentPage() + 1)" type="button">›</button>
+      <button class="btn-page" [disabled]="currentPage() >= totalPages() - 1 || loading()" (click)="cambiarPagina(totalPages() - 1)" type="button">»</button>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL / FORMULARIO CREAR & EDITAR CLASE                               -->
+  <!-- ===================================================================== -->
+  <div class="modal-backdrop" *ngIf="modalOpen()" (click)="cerrarModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <header class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="modal-title">{{ editingClaseId() ? 'Editar Clase Grupal' : 'Programar Nueva Clase' }}</h2>
+            <span class="modal-subtitle">Configura disciplina, fecha y cupos máximos</span>
+          </div>
+        </div>
+        <button class="btn-close" (click)="cerrarModal()" type="button">✕</button>
+      </header>
+
+      <form [formGroup]="claseForm" (ngSubmit)="guardarClase()" class="modal-form">
+        <div class="modal-body">
+          <!-- Título -->
+          <div class="form-group">
+            <label for="tituloInput" class="form-label">Nombre de la Clase / Disciplina *</label>
+            <input 
+              id="tituloInput"
+              type="text" 
+              formControlName="titulo" 
+              placeholder="Ej: Spinning Potencia, CrossFit Avanzado, Yoga Flow..." 
+              class="form-control" />
+            <span class="form-error" *ngIf="claseForm.get('titulo')?.touched && claseForm.get('titulo')?.invalid">
+              El título es obligatorio (mínimo 3 caracteres).
+            </span>
+          </div>
+
+          <!-- Categoría y Entrenador en dos columnas -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="categoriaInput" class="form-label">Categoría *</label>
+              <select id="categoriaInput" formControlName="categoria" class="form-control">
+                <option value="Funcional">Funcional / HIIT</option>
+                <option value="Cardio">Cardio / Spinning</option>
+                <option value="Fuerza">Fuerza / Levantamiento</option>
+                <option value="Mente">Yoga / Pilates</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="entrenadorInput" class="form-label">Instructor Asignado *</label>
+              <select id="entrenadorInput" formControlName="entrenadorId" class="form-control">
+                <option *ngFor="let coach of entrenadores()" [value]="coach.id">
+                  {{ coach.nombre }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Sala y Cupos -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="salaInput" class="form-label">Sala / Espacio *</label>
+              <input id="salaInput" type="text" formControlName="sala" placeholder="Sala A, Estudio 2..." class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label for="cuposInput" class="form-label">Cupos Máximos *</label>
+              <input id="cuposInput" type="number" formControlName="cuposTotales" min="1" max="100" class="form-control" />
+            </div>
+          </div>
+
+          <!-- Fecha y Horas -->
+          <div class="form-row form-row-three">
+            <div class="form-group">
+              <label for="fechaInput" class="form-label">Fecha *</label>
+              <input id="fechaInput" type="date" formControlName="fecha" class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label for="horaInicioInput" class="form-label">Hora Inicio *</label>
+              <input id="horaInicioInput" type="time" formControlName="horaInicio" class="form-control" />
+            </div>
+
+            <div class="form-group">
+              <label for="horaFinInput" class="form-label">Hora Fin *</label>
+              <input id="horaFinInput" type="time" formControlName="horaFin" class="form-control" />
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button class="btn-secondary" (click)="cerrarModal()" type="button">Cancelar</button>
+          <button class="btn-primary" [disabled]="saving()" type="submit">
+            {{ saving() ? 'GUARDANDO...' : (editingClaseId() ? 'ACTUALIZAR CLASE' : 'GUARDAR Y PROGRAMAR') }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE CONFIRMACIÓN DE CANCELACIÓN -->
+  <div class="modal-backdrop" *ngIf="deleteModalOpen()" (click)="cerrarDeleteModal()">
+    <div class="modal-card modal-card-sm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <header class="modal-header">
+        <h2 class="modal-title text-error">¿Cancelar esta clase?</h2>
+        <button class="btn-close" (click)="cerrarDeleteModal()" type="button">✕</button>
+      </header>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Estás por cancelar la sesión <strong>"{{ claseToDelete()?.titulo }}"</strong>. 
+          Los socios inscritos no podrán ingresar y se liberará la sala.
+        </p>
+      </div>
+      <footer class="modal-footer">
+        <button class="btn-secondary" (click)="cerrarDeleteModal()" type="button">Volver</button>
+        <button class="btn-danger-confirm" [disabled]="saving()" (click)="ejecutarCancelacion()" type="button">
+          {{ saving() ? 'CANCELANDO...' : 'SÍ, CANCELAR CLASE' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+</div>

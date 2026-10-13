@@ -1,0 +1,124 @@
+/* ==========================================================================
+   FITFACTORY DESIGN SYSTEM TOKENS (Sincronizado con FitFactoryMobile)
+   ========================================================================== */
+
+:root {
+  /* Paleta Base Oscura (Exacta de FitFactoryMobile) */
+  --bg-root: #0a101d;
+  --bg-surface: #111827;
+  --bg-surface-elevated: #162032;
+  --bg-card: rgba(255, 255, 255, 0.04);
+  --bg-card-hover: rgba(255, 255, 255, 0.07);
+
+  /* Acentos */
+  --color-primary: #1a4aff;
+  --color-primary-glow: rgba(26, 74, 255, 0.35);
+  --color-primary-light: #60a5fa;
+
+  /* Botón Principal (High Contrast White Button) */
+  --color-btn-primary-bg: #ffffff;
+  --color-btn-primary-text: #111111;
+  --color-btn-primary-hover: #e5e7eb;
+
+  /* Estados */
+  --color-success: #4ade80;
+  --color-success-bg: rgba(74, 222, 128, 0.15);
+  --color-success-border: rgba(74, 222, 128, 0.3);
+
+  --color-error: #f87171;
+  --color-error-bg: rgba(248, 113, 113, 0.15);
+  --color-error-border: rgba(248, 113, 113, 0.3);
+
+  --color-badge-blue-text: #60a5fa;
+  --color-badge-blue-bg: rgba(26, 74, 255, 0.2);
+  --color-badge-blue-border: rgba(26, 74, 255, 0.4);
+
+  /* Textos y Bordes */
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.6);
+  --text-tertiary: rgba(255, 255, 255, 0.4);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-card: rgba(255, 255, 255, 0.05);
+  --border-input: rgba(255, 255, 255, 0.25);
+
+  /* Tipografía */
+  --font-family: 'Inter', 'Spline Sans', system-ui, -apple-system, sans-serif;
+
+  /* Radios */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-card: 16px;
+  --radius-card-featured: 20px;
+  --radius-input: 24px;
+  --radius-pill: 50px;
+
+  /* Sombras */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --shadow-primary: 0 4px 16px var(--color-primary-glow);
+
+  /* Dimensiones del Layout */
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 76px;
+  --topbar-height: 70px;
+}
+
+/* ==========================================================================
+   RESET Y ESTILOS BASE
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  width: 100%;
+  background-color: var(--bg-root);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Scrollbar con estética oscura */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-root);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Enlaces y botones interactivos */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

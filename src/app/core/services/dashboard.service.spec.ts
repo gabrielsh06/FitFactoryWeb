@@ -1,0 +1,110 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import { DashboardService } from './dashboard.service';
+import { environment } from '../../../environments/environment';
+import { UsuarioAdminDTO, AdminAccesosStatsDTO, ClaseDTO } from '../models/dashboard.models';
+
+describe('DashboardService', () => {
+  let service: DashboardService;
+  let httpMock: HttpTestingController;
+
+  const mockUsuarios: UsuarioAdminDTO[] = [
+    { id: 1, nombre: 'Admin Uno', email: 'admin@gym.com', roles: ['ROLE_ADMIN'], estadoActivo: true },
+    { id: 2, nombre: 'Cliente Dos', email: 'cliente@gym.com', roles: ['ROLE_CLIENTE'], estadoActivo: true },
+    { id: 3, nombre: 'Cliente Tres', email: 'inactivo@gym.com', roles: ['ROLE_CLIENTE'], estadoActivo: false },
+    { id: 4, nombre: 'Coach Cuatro', email: 'coach@gym.com', roles: ['ROLE_ENTRENADOR'], estadoActivo: true },
+  ];
+
+  const mockAccesos: AdminAccesosStatsDTO = {
+    fecha: '2026-10-10',
+    totalAccesos: 15,
+    accesosPermitidos: 13,
+    accesosRechazados: 2,
+  };
+
+  const mockClases: ClaseDTO[] = [
+    {
+      id: 1,
+      titulo: 'CrossFit WOD',
+      categoria: 'Fuerza',
+      fechaHoraInicio: new Date(Date.now() + 3600000).toISOString(), // 1 hora en el futuro
+      fechaHoraFin: new Date(Date.now() + 7200000).toISOString(),
+      sala: 'Box 1',
+      cuposTotales: 20,
+      cuposOcupados: 12,
+      cuposDisponibles: 8,
+      nombreEntrenador: 'Coach Mike',
+    },
+    {
+      id: 2,
+      titulo: 'Spinning Pasado',
+      categoria: 'Cardio',
+      fechaHoraInicio: new Date(Date.now() - 3600000).toISOString(), // 1 hora en el pasado
+      fechaHoraFin: new Date(Date.now()).toISOString(),
+      sala: 'Sala Ciclo',
+      cuposTotales: 25,
+      cuposOcupados: 25,
+      cuposDisponibles: 0,
+      nombreEntrenador: 'Coach Ana',
+    },
+  ];
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardService,
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+
+    service = TestBed.inject(DashboardService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('debe obtener la lista de usuarios y permitir clasificar socios vs entrenadores/admins', () => {
+    service.obtenerUsuarios().subscribe((usuarios) => {
+      expect(usuarios.length).toBe(4);
+      const socios = usuarios.filter((u) => u.roles.includes('ROLE_CLIENTE'));
+      const sociosActivos = socios.filter((s) => s.estadoActivo);
+      expect(socios.length).toBe(2);
+      expect(sociosActivos.length).toBe(1);
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/admin/usuarios`);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockUsuarios);
+  });
+
+  it('debe obtener estadísticas de accesos agregadas para hoy', () => {
+    service.obtenerEstadisticasAccesos().subscribe((stats) => {
+      expect(stats.totalAccesos).toBe(15);
+      expect(stats.accesosPermitidos).toBe(13);
+      expect(stats.accesosRechazados).toBe(2);
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/admin/usuarios/accesos/stats`);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockAccesos);
+  });
+
+  it('debe obtener clases y permitir filtrar clases futuras con cupos disponibles', () => {
+    service.obtenerClases().subscribe((clases) => {
+      expect(clases.length).toBe(2);
+      const ahora = new Date();
+      const futuras = clases.filter((c) => new Date(c.fechaHoraInicio) > ahora);
+      expect(futuras.length).toBe(1);
+      expect(futuras[0].titulo).toBe('CrossFit WOD');
+      expect(futuras[0].cuposDisponibles).toBe(8);
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/clases`);
+    expect(req.request.method).toBe('GET');
+    req.flush(mockClases);
+  });
+});

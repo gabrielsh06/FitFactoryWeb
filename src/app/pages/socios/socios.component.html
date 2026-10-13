@@ -1,0 +1,371 @@
+<div class="socios-page">
+  <!-- ENCABEZADO Y ACCIONES -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="header-badge">
+        <app-badge variant="admin" text="MÓDULO DE SOCIOS" [showDot]="true"></app-badge>
+      </div>
+      <h1 class="page-title">Gestión de Socios y Cuentas</h1>
+      <p class="page-desc">
+        Administra altas, control de acceso, asignación de roles y estados de los usuarios del gimnasio.
+      </p>
+    </div>
+    <div class="header-actions">
+      <button 
+        class="btn-refresh" 
+        (click)="cargarSocios()" 
+        [disabled]="loading() || updating()"
+        type="button"
+        title="Sincronizar datos con backend">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [class.spinning]="loading()">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+        </svg>
+        <span>{{ loading() ? 'CARGANDO...' : 'ACTUALIZAR' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- NOTIFICACIONES (TOASTS / ALERTS) -->
+  <div class="alert alert-success" *ngIf="successMessage()" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span>{{ successMessage() }}</span>
+  </div>
+
+  <div class="alert alert-error" *ngIf="errorMessage()" role="alert">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" y1="8" x2="12" y2="12"></line>
+      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    </svg>
+    <span>{{ errorMessage() }}</span>
+    <button class="btn-retry" (click)="cargarSocios()" type="button">Reintentar</button>
+  </div>
+
+  <!-- TARJETAS DE RESUMEN RÁPIDO -->
+  <section class="summary-cards" aria-label="Métricas de socios">
+    <div class="summary-card">
+      <span class="summary-label">Total en Base</span>
+      <strong class="summary-value">{{ totalElements() }}</strong>
+      <span class="summary-sub">Socios registrados</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Activos en Página</span>
+      <strong class="summary-value text-success">{{ totalActivos() }}</strong>
+      <span class="summary-sub">Con acceso habilitado</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Entrenadores</span>
+      <strong class="summary-value text-blue">{{ totalEntrenadores() }}</strong>
+      <span class="summary-sub">Staff técnico</span>
+    </div>
+    <div class="summary-card">
+      <span class="summary-label">Administradores</span>
+      <strong class="summary-value text-purple">{{ totalAdmins() }}</strong>
+      <span class="summary-sub">Gestión total</span>
+    </div>
+  </section>
+
+  <!-- BARRA DE FILTROS Y BÚSQUEDA -->
+  <section class="filters-bar" aria-label="Filtros de socios">
+    <!-- Buscador -->
+    <div class="search-box">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input 
+        type="text" 
+        placeholder="Buscar por nombre, correo o teléfono..." 
+        [ngModel]="searchQuery()" 
+        (ngModelChange)="searchQuery.set($event)"
+        class="search-input" />
+      <button 
+        *ngIf="searchQuery()" 
+        class="btn-clear" 
+        (click)="searchQuery.set('')"
+        type="button" 
+        aria-label="Limpiar búsqueda">✕</button>
+    </div>
+
+    <!-- Filtro por Rol -->
+    <div class="filter-group">
+      <label for="filtroRol" class="filter-label">Rol:</label>
+      <select 
+        id="filtroRol" 
+        [ngModel]="roleFilter()" 
+        (ngModelChange)="roleFilter.set($event)" 
+        class="filter-select">
+        <option value="TODOS">Todos los roles</option>
+        <option value="ROLE_CLIENTE">Clientes / Socios</option>
+        <option value="ROLE_ENTRENADOR">Entrenadores</option>
+        <option value="ROLE_ADMIN">Administradores</option>
+      </select>
+    </div>
+
+    <!-- Filtro por Estado -->
+    <div class="filter-group">
+      <label for="filtroEstado" class="filter-label">Estado:</label>
+      <select 
+        id="filtroEstado" 
+        [ngModel]="statusFilter()" 
+        (ngModelChange)="statusFilter.set($event)" 
+        class="filter-select">
+        <option value="TODOS">Todos los estados</option>
+        <option value="ACTIVO">Solo Activos</option>
+        <option value="INACTIVO">Solo Inactivos</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- TABLA DE SOCIOS -->
+  <div class="table-container">
+    <table class="socios-table" aria-label="Listado de socios">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Socio / Usuario</th>
+          <th>Contacto</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th>Registro</th>
+          <th class="text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- SKELETON LOADING -->
+        <ng-container *ngIf="loading()">
+          <tr *ngFor="let i of [1,2,3,4,5]" class="skeleton-row">
+            <td colspan="7">
+              <div class="skeleton-bar"></div>
+            </td>
+          </tr>
+        </ng-container>
+
+        <!-- RESULTADOS -->
+        <ng-container *ngIf="!loading() && filteredSocios().length > 0">
+          <tr 
+            *ngFor="let socio of filteredSocios()" 
+            class="socio-row" 
+            (click)="abrirDetalle(socio)" 
+            tabindex="0">
+            <td class="col-id">#{{ socio.id }}</td>
+            <td class="col-user">
+              <div class="user-avatar">
+                {{ socio.nombre ? socio.nombre.charAt(0).toUpperCase() : 'U' }}
+              </div>
+              <div class="user-details">
+                <span class="user-name">{{ socio.nombre }}</span>
+                <span class="user-email">{{ socio.email }}</span>
+              </div>
+            </td>
+            <td class="col-contact">
+              <span>{{ socio.telefono || '—' }}</span>
+            </td>
+            <td class="col-role">
+              <app-badge 
+                [variant]="getRolBadgeVariant(socio.roles)" 
+                [text]="getRolPrincipal(socio.roles)">
+              </app-badge>
+            </td>
+            <td class="col-status">
+              <app-badge 
+                [variant]="socio.estadoActivo ? 'activo' : 'inactivo'" 
+                [text]="socio.estadoActivo ? 'ACTIVO' : 'INACTIVO'" 
+                [showDot]="true">
+              </app-badge>
+            </td>
+            <td class="col-date">
+              {{ socio.fechaCreacion ? (socio.fechaCreacion | date:'dd/MM/yyyy') : '—' }}
+            </td>
+            <td class="col-actions text-right" (click)="$event.stopPropagation()">
+              <button 
+                class="btn-action-toggle" 
+                [class.btn-toggle-deactivate]="socio.estadoActivo"
+                [class.btn-toggle-activate]="!socio.estadoActivo"
+                [disabled]="updating()"
+                (click)="toggleEstado(socio, $event)"
+                type="button"
+                [title]="socio.estadoActivo ? 'Desactivar cuenta' : 'Activar cuenta'">
+                {{ socio.estadoActivo ? 'Desactivar' : 'Activar' }}
+              </button>
+              <button 
+                class="btn-action-edit" 
+                (click)="abrirDetalle(socio)" 
+                type="button"
+                title="Editar rol y detalles">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 20h9"></path>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        </ng-container>
+
+        <!-- ESTADO VACÍO (NO DATA) -->
+        <tr *ngIf="!loading() && filteredSocios().length === 0">
+          <td colspan="7" class="empty-state">
+            <div class="empty-content">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M16 16s-1.5-2-4-2-4 2-4 2"></path>
+                <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                <line x1="15" y1="9" x2="15.01" y2="9"></line>
+              </svg>
+              <h3>No se encontraron socios</h3>
+              <p *ngIf="searchQuery() || roleFilter() !== 'TODOS' || statusFilter() !== 'TODOS'">
+                Intenta ajustar o reiniciar los filtros de búsqueda.
+              </p>
+              <p *ngIf="!searchQuery() && roleFilter() === 'TODOS' && statusFilter() === 'TODOS'">
+                No hay usuarios registrados en el sistema actualmente.
+              </p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAGINADOR INTERACTIVO -->
+  <footer class="pagination-footer">
+    <div class="pagination-info">
+      <span>
+        Mostrando página <strong>{{ currentPage() + 1 }}</strong> de <strong>{{ totalPages() || 1 }}</strong> 
+        (Total: <strong>{{ totalElements() }}</strong> registros)
+      </span>
+      <div class="page-size-selector">
+        <label for="pageSizeSelect">Filas por página:</label>
+        <select 
+          id="pageSizeSelect" 
+          [ngModel]="pageSize()" 
+          (ngModelChange)="cambiarPageSize($event)">
+          <option [ngValue]="5">5</option>
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="20">20</option>
+          <option [ngValue]="50">50</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="pagination-controls">
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage() === 0 || loading()" 
+        (click)="cambiarPagina(0)" 
+        type="button" 
+        title="Primera página">
+        «
+      </button>
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage() === 0 || loading()" 
+        (click)="cambiarPagina(currentPage() - 1)" 
+        type="button" 
+        title="Página anterior">
+        ‹
+      </button>
+      <span class="page-number-display">Página {{ currentPage() + 1 }}</span>
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage() >= totalPages() - 1 || loading()" 
+        (click)="cambiarPagina(currentPage() + 1)" 
+        type="button" 
+        title="Página siguiente">
+        ›
+      </button>
+      <button 
+        class="btn-page" 
+        [disabled]="currentPage() >= totalPages() - 1 || loading()" 
+        (click)="cambiarPagina(totalPages() - 1)" 
+        type="button" 
+        title="Última página">
+        »
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL / DRAWER DE DETALLE Y CAMBIO DE ROL -->
+  <div class="modal-backdrop" *ngIf="modalOpen()" (click)="cerrarModal()">
+    <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <header class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="user-avatar avatar-lg">
+            {{ selectedSocio()?.nombre ? selectedSocio()!.nombre.charAt(0).toUpperCase() : 'U' }}
+          </div>
+          <div>
+            <h2 class="modal-title">{{ selectedSocio()?.nombre }}</h2>
+            <span class="modal-subtitle">{{ selectedSocio()?.email }}</span>
+          </div>
+        </div>
+        <button class="btn-close" (click)="cerrarModal()" type="button" aria-label="Cerrar modal">✕</button>
+      </header>
+
+      <div class="modal-body" *ngIf="selectedSocio()">
+        <!-- Datos informativos -->
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">ID de Usuario:</span>
+            <span class="info-val">#{{ selectedSocio()!.id }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Teléfono:</span>
+            <span class="info-val">{{ selectedSocio()!.telefono || 'No registrado' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Fecha de Registro:</span>
+            <span class="info-val">{{ selectedSocio()!.fechaCreacion ? (selectedSocio()!.fechaCreacion | date:'medium') : '—' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">Estado de la Cuenta:</span>
+            <div>
+              <app-badge 
+                [variant]="selectedSocio()!.estadoActivo ? 'activo' : 'inactivo'" 
+                [text]="selectedSocio()!.estadoActivo ? 'CUENTA ACTIVA' : 'CUENTA DESACTIVADA'" 
+                [showDot]="true">
+              </app-badge>
+            </div>
+          </div>
+        </div>
+
+        <hr class="modal-divider" />
+
+        <!-- Formulario de cambio de Rol -->
+        <div class="role-selector-form">
+          <label for="editRoleSelect" class="form-label">
+            Asignar Rol en el Sistema
+          </label>
+          <p class="form-hint">
+            Define los privilegios de acceso en Web Admin y Mobile App.
+          </p>
+          <select 
+            id="editRoleSelect" 
+            [ngModel]="editRole()" 
+            (ngModelChange)="editRole.set($event)" 
+            class="modal-select">
+            <option value="ROLE_CLIENTE">ROLE_CLIENTE (Acceso estándar a clases y reservas)</option>
+            <option value="ROLE_ENTRENADOR">ROLE_ENTRENADOR (Staff, creación de clases y scanner)</option>
+            <option value="ROLE_ADMIN">ROLE_ADMIN (Acceso total a Web Admin y auditoría)</option>
+          </select>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button 
+          class="btn-secondary" 
+          (click)="cerrarModal()" 
+          type="button">
+          Cancelar
+        </button>
+        <button 
+          class="btn-primary" 
+          [disabled]="updating()" 
+          (click)="guardarRol()" 
+          type="button">
+          {{ updating() ? 'GUARDANDO...' : 'ACTUALIZAR ROL' }}
+        </button>
+      </footer>
+    </div>
+  </div>
+</div>
