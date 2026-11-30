@@ -216,6 +216,36 @@
             </div>
           </div>
         </div>
+
+        <!-- Resumen de riesgo no-show (consultado al backend Spring Boot) -->
+        <div class="resumen-noshow-section" *ngIf="getResumenNoShow(clase.id) as resumen">
+          <div class="resumen-header">
+            <span class="resumen-label">PREDICCIÓN NO-SHOW</span>
+            <span class="resumen-cuota">{{ resumen.inscritosConfirmados }} inscrito(s)</span>
+          </div>
+          <div class="resumen-grid">
+            <div class="resumen-item">
+              <strong class="resumen-valor text-error">{{ resumen.faltasProbables }}</strong>
+              <span class="resumen-texto">Faltas probables (riesgo ALTO)</span>
+            </div>
+            <div class="resumen-item">
+              <strong class="resumen-valor">{{ resumen.riesgoMedio }}</strong>
+              <span class="resumen-texto">Riesgo medio</span>
+            </div>
+            <div class="resumen-item">
+              <strong class="resumen-valor text-success">{{ resumen.riesgoBajo }}</strong>
+              <span class="resumen-texto">Riesgo bajo</span>
+            </div>
+          </div>
+          <div class="resumen-notas">
+            <span *ngIf="resumen.prediccionesPendientes > 0" class="aviso aviso-pendiente">
+              ⏳ Aún falta evaluar a {{ resumen.prediccionesPendientes }} inscrito(s)
+            </span>
+            <span *ngIf="resumen.prediccionesFallback > 0" class="aviso aviso-fallback">
+              ⚠ Algunas predicciones son temporales (el servicio del modelo no respondió)
+            </span>
+          </div>
+        </div>
       </div>
 
       <footer class="card-footer">
@@ -249,6 +279,7 @@
           <th>Sala</th>
           <th>Aforo & Cupos</th>
           <th>Estado</th>
+          <th>No-Show</th>
           <th class="text-right">Acciones</th>
         </tr>
       </thead>
@@ -269,6 +300,22 @@
           </td>
           <td class="col-badge">
             <app-badge [variant]="getBadgeVariant(clase.estado)" [text]="clase.estado || 'PROGRAMADA'"></app-badge>
+          </td>
+          <td class="col-noshow">
+            <div *ngIf="getResumenNoShow(clase.id) as resumen" class="noshow-chip">
+              <span class="noshow-label">Inscritos</span>
+              <strong>{{ resumen.inscritosConfirmados }}</strong>
+              <span class="noshow-divider">·</span>
+              <span class="noshow-alto" [class.text-error]="true">{{ resumen.faltasProbables }} faltas probables</span>
+              <span class="noshow-divider">·</span>
+              <span class="noshow-medio">{{ resumen.riesgoMedio }} medio</span>
+              <span class="noshow-divider">·</span>
+              <span class="noshow-bajo">{{ resumen.riesgoBajo }} bajo</span>
+              <span class="noshow-divider">·</span>
+              <span *ngIf="resumen.prediccionesPendientes > 0" class="noshow-pendiente">⏳ {{ resumen.prediccionesPendientes }} pendiente(s)</span>
+              <span *ngIf="resumen.prediccionesFallback > 0 && resumen.prediccionesPendientes === 0" class="noshow-fallback">⚠ fallback</span>
+            </div>
+            <div *ngIf="!getResumenNoShow(clase.id)" class="noshow-empty">—</div>
           </td>
           <td class="col-actions text-right">
             <button class="btn-action-sm" (click)="abrirModalEditar(clase)" type="button">Editar</button>

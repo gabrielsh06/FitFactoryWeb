@@ -457,6 +457,142 @@
 
 @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
+/* Resumen de riesgo no-show (tarjeta) */
+.resumen-noshow-section {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.resumen-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.resumen-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.resumen-cuota {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.resumen-grid {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.resumen-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resumen-valor {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.resumen-texto {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+}
+
+.resumen-notas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aviso {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+}
+
+.aviso-pendiente {
+  color: #fbbf24;
+  background-color: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+}
+
+.aviso-fallback {
+  color: var(--color-error);
+  background-color: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+}
+
+/* Resumen de riesgo no-show (tabla) */
+.col-noshow {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+.noshow-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.4;
+}
+
+.noshow-label {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.65rem;
+}
+
+.noshow-divider {
+  margin: 0 4px;
+  color: var(--text-tertiary);
+}
+
+.noshow-alto {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.noshow-medio {
+  color: var(--text-secondary);
+}
+
+.noshow-bajo {
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.noshow-pendiente {
+  color: #fbbf24;
+  font-size: 0.68rem;
+}
+
+.noshow-fallback {
+  color: var(--color-error);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.noshow-empty {
+  color: var(--text-tertiary);
+}
+
 /* Empty State */
 .empty-state-card {
   text-align: center;

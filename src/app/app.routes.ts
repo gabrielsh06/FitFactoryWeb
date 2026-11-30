@@ -5,7 +5,11 @@ import { SociosPageComponent } from './pages/socios/socios.component';
 import { AsistenciasPageComponent } from './pages/asistencias/asistencias.component';
 import { ClasesPageComponent } from './pages/clases/clases.component';
 import { LoginPageComponent } from './pages/login/login.component';
-import { adminGuard, publicGuard } from './core/guards/auth.guard';
+import { ClienteLayoutComponent } from './layout/cliente-layout/cliente-layout.component';
+import { ClienteReservasPageComponent } from './pages/cliente/reservas/reservas.component';
+import { ClienteClasesPageComponent } from './pages/cliente/clases/clases.component';
+import { ClienteProximaPageComponent } from './pages/cliente/proxima/proxima.component';
+import { adminGuard, publicGuard, clienteGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
   // Ruta pública: Login
@@ -13,10 +17,10 @@ export const routes: Routes = [
     path: 'login',
     component: LoginPageComponent,
     canActivate: [publicGuard],
-    title: 'FitFactory Admin - Iniciar Sesión',
+    title: 'FitFactory - Iniciar Sesión',
   },
 
-  // Rutas privadas protegidas por adminGuard (exige ROLE_ADMIN)
+  // Rutas privadas de administrador (exige ROLE_ADMIN)
   {
     path: '',
     component: AdminLayoutComponent,
@@ -46,6 +50,35 @@ export const routes: Routes = [
         path: 'clases',
         component: ClasesPageComponent,
         title: 'FitFactory Admin - Clases',
+      },
+    ],
+  },
+
+  // Rutas privadas del cliente (exige ROLE_CLIENTE)
+  {
+    path: 'cliente',
+    component: ClienteLayoutComponent,
+    canActivate: [clienteGuard],
+    children: [
+      {
+        path: '',
+        redirectTo: 'reservas',
+        pathMatch: 'full',
+      },
+      {
+        path: 'reservas',
+        component: ClienteReservasPageComponent,
+        title: 'FitFactory Cliente - Mis Reservas',
+      },
+      {
+        path: 'clases',
+        component: ClienteClasesPageComponent,
+        title: 'FitFactory Cliente - Catálogo de Clases',
+      },
+      {
+        path: 'proxima',
+        component: ClienteProximaPageComponent,
+        title: 'FitFactory Cliente - Próxima Reserva',
       },
     ],
   },

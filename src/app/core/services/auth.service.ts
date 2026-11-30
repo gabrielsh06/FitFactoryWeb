@@ -32,6 +32,10 @@ export class AuthService {
     const user = this.currentUser();
     return user ? user.roles.includes('ROLE_ADMIN') : false;
   });
+  readonly isCliente = computed(() => {
+    const user = this.currentUser();
+    return user ? user.roles.includes('ROLE_CLIENTE') : false;
+  });
 
   constructor(private http: HttpClient) {}
 

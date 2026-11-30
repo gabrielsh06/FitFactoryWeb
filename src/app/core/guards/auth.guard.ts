@@ -48,15 +48,56 @@ export const adminGuard: CanActivateFn = (route, state) => {
 };
 
 /**
+ * Guard genérico basado en roles.
+ * - Exige autenticación y que el usuario posea alguno de los roles permitidos.
+ * - Si no está autenticado, envía a /login con returnUrl.
+ * - Si está autenticado pero sin los roles requeridos, redirige a /login con error.
+ */
+export const roleGuard = (...allowedRoles: string[]): CanActivateFn => {
+  return (route, state) => {
+    const authService = inject(AuthService);
+    const router = inject(Router);
+
+    if (!authService.isAuthenticated()) {
+      return router.createUrlTree(['/login'], {
+        queryParams: { returnUrl: state.url },
+      });
+    }
+
+    const userRoles = authService.currentUser()?.roles ?? [];
+    const tieneRol = allowedRoles.some((rol) => userRoles.includes(rol));
+
+    if (tieneRol) {
+      return true;
+    }
+
+    return router.createUrlTree(['/login'], {
+      queryParams: { error: 'unauthorized_role' },
+    });
+  };
+};
+
+/**
+ * Guard exclusivo para clientes (ROLE_CLIENTE). Protege las pantallas del cliente.
+ */
+export const clienteGuard: CanActivateFn = roleGuard('ROLE_CLIENTE');
+
+/**
  * Guard para páginas públicas (como /login):
  * - Si el usuario ya está autenticado como ADMIN, lo redirige al dashboard.
+ * - Si el usuario ya está autenticado como CLIENTE, lo redirige a sus reservas.
  */
 export const publicGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  if (authService.isAuthenticated() && authService.isAdmin()) {
-    return router.createUrlTree(['/dashboard']);
+  if (authService.isAuthenticated()) {
+    if (authService.isAdmin()) {
+      return router.createUrlTree(['/dashboard']);
+    }
+    if (authService.isCliente()) {
+      return router.createUrlTree(['/cliente/reservas']);
+    }
   }
 
   return true;

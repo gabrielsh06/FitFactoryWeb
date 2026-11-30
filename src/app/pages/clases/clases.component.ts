@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { ClasesService } from '../../core/services/clases.service';
+import { ReservasService } from '../../core/services/reservas.service';
 import { ClaseAdmin, ClaseFormData, EntrenadorOption } from '../../core/models/clases.models';
+import { ClaseNoShowResumen } from '../../core/models/reservas.models';
 
 @Component({
   selector: 'app-clases-page',
@@ -14,10 +16,12 @@ import { ClaseAdmin, ClaseFormData, EntrenadorOption } from '../../core/models/c
 })
 export class ClasesPageComponent implements OnInit {
   private readonly clasesService = inject(ClasesService);
+  private readonly reservasService = inject(ReservasService);
   private readonly fb = inject(FormBuilder);
 
   // Estados Reactivos Principales (Signals)
   readonly clases = signal<ClaseAdmin[]>([]);
+  readonly resumenesNoShow = signal<Map<number, ClaseNoShowResumen>>(new Map());
   readonly entrenadores = signal<EntrenadorOption[]>([]);
   readonly loading = signal<boolean>(false);
   readonly saving = signal<boolean>(false);
@@ -118,12 +122,41 @@ export class ClasesPageComponent implements OnInit {
         this.totalElements.set(res.totalElements || 0);
         this.totalPages.set(res.totalPages || 0);
         this.loading.set(false);
+        // Trae el resumen de riesgo no-show de cada clase listada (panel ADMIN).
+        this.cargarResumenesNoShow(this.clases().map((c) => c.id));
       },
       error: (err) => {
         this.loading.set(false);
         this.errorMessage.set('Error al cargar la programación de clases desde el servidor.');
       }
     });
+  }
+
+  /**
+   * Consulta GET /api/clases/{claseId}/resumen-no-show para cada clase de la página actual.
+   * Los resultados se cachean por ID de clase para evitar peticiones repetidas.
+   */
+  cargarResumenesNoShow(claseIds: number[]): void {
+    const idsSinCargar = claseIds.filter((id) => !this.resumenesNoShow().has(id));
+
+    for (const id of idsSinCargar) {
+      this.reservasService.getResumenNoShow(id).subscribe({
+        next: (resumen) => {
+          if (resumen) {
+            this.resumenesNoShow.update((map) => new Map(map).set(id, resumen));
+          }
+        },
+        // Una clase individual no debe romper la carga del listado.
+        error: () => {}
+      });
+    }
+  }
+
+  /**
+   * Retorna el resumen de no-show de una clase si ya se consultó.
+   */
+  getResumenNoShow(claseId: number): ClaseNoShowResumen | undefined {
+    return this.resumenesNoShow().get(claseId);
   }
 
   cargarEntrenadores(): void {
@@ -302,6 +335,19 @@ export class ClasesPageComponent implements OnInit {
     if (porcentaje >= 90) return 'bar-full';
     if (porcentaje >= 60) return 'bar-medium';
     return 'bar-low';
+  }
+
+  getBadgeVariantRiesgo(nivel?: string): 'error' | 'admin' | 'exito' | 'neutral' {
+    switch (nivel) {
+      case 'ALTO':
+        return 'error';
+      case 'MEDIO':
+        return 'admin';
+      case 'BAJO':
+        return 'exito';
+      default:
+        return 'neutral';
+    }
   }
 
   private mostrarExito(msg: string): void {

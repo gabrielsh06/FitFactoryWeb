@@ -1,7 +1,7 @@
 import { Component, input, output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { BadgeComponent } from '../../shared/components/badge/badge.component';
+import { BadgeComponent, BadgeVariant } from '../../shared/components/badge/badge.component';
 import { AuthService } from '../../core/services/auth.service';
 
 @Component({
@@ -29,10 +29,10 @@ import { AuthService } from '../../core/services/auth.service';
         <span class="section-subtitle" *ngIf="currentSubtitle()">{{ currentSubtitle() }}</span>
       </div>
 
-      <!-- Zona derecha: Estado del sistema + perfil admin real + botón logout -->
+      <!-- Zona derecha: Estado del sistema + perfil + botón logout -->
       <div class="topbar-actions">
         <!-- Badge de rol de entorno -->
-        <app-badge variant="admin" text="ADMIN" [showDot]="true"></app-badge>
+        <app-badge [variant]="badgeVariant()" [text]="badgeText()" [showDot]="true"></app-badge>
 
         <!-- Indicador de estado de conexión / portal -->
         <div class="portal-badge" title="Portal Administrativo Conectado">
@@ -237,6 +237,8 @@ export class TopbarComponent {
 
   readonly currentTitle = input<string>('Panel Administrativo');
   readonly currentSubtitle = input<string>('FitFactory Management System');
+  readonly badgeText = input<string>('ADMIN');
+  readonly badgeVariant = input<BadgeVariant>('admin');
   readonly openMobileMenu = output<void>();
 
   readonly currentUser = this.authService.currentUser;

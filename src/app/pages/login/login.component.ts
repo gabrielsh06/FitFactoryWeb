@@ -30,7 +30,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
         </div>
 
         <p class="login-instructions">
-          Ingresa tus credenciales de administrador para gestionar socios, accesos y programación de clases.
+          Ingresa tus credenciales para acceder al portal de FitFactory según tu rol (Administrador o Cliente).
         </p>
 
         <!-- Mensajes de Error contextuales -->
@@ -447,17 +447,23 @@ export class LoginPageComponent {
     }).subscribe({
       next: (response) => {
         this.loading.set(false);
-        // Validar si el usuario posee ROLE_ADMIN
-        const hasAdminRole = response.roles && response.roles.includes('ROLE_ADMIN');
-        if (!hasAdminRole) {
-          // El usuario existe en la BD pero no es administrador (e.g. ROLE_CLIENTE o ROLE_ENTRENADOR)
-          this.authService.logout();
-          this.errorMessage.set('Acceso restringido: Tu cuenta no tiene permisos de Administrador.');
+        const roles = response.roles || [];
+
+        // Redirige según el rol real del usuario (ADMIN o CLIENTE)
+        if (roles.includes('ROLE_ADMIN')) {
+          const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
+          this.router.navigateByUrl(returnUrl);
           return;
         }
 
-        const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
-        this.router.navigateByUrl(returnUrl);
+        if (roles.includes('ROLE_CLIENTE')) {
+          this.router.navigateByUrl('/cliente/reservas');
+          return;
+        }
+
+        // El usuario existe pero no tiene un rol permitido para este portal (e.g. solo ROLE_ENTRENADOR)
+        this.authService.logout();
+        this.errorMessage.set('Acceso restringido: Tu cuenta no tiene permisos para este portal.');
       },
       error: (error) => {
         this.loading.set(false);
