@@ -5,7 +5,11 @@ import { BadgeComponent } from '../../shared/components/badge/badge.component';
 import { ClasesService } from '../../core/services/clases.service';
 import { ReservasService } from '../../core/services/reservas.service';
 import { ClaseAdmin, ClaseFormData, EntrenadorOption } from '../../core/models/clases.models';
-import { ClaseNoShowResumen } from '../../core/models/reservas.models';
+import {
+  ClaseNoShowResumen,
+  ClienteNoShowDetalleDTO,
+  formatearProbNoshow
+} from '../../core/models/reservas.models';
 
 @Component({
   selector: 'app-clases-page',
@@ -22,6 +26,10 @@ export class ClasesPageComponent implements OnInit {
   // Estados Reactivos Principales (Signals)
   readonly clases = signal<ClaseAdmin[]>([]);
   readonly resumenesNoShow = signal<Map<number, ClaseNoShowResumen>>(new Map());
+  readonly detalleClase = signal<ClaseAdmin | null>(null);
+  readonly detalleClientes = signal<ClienteNoShowDetalleDTO[]>([]);
+  readonly loadingDetalle = signal<boolean>(false);
+  readonly errorDetalle = signal<string | null>(null);
   readonly entrenadores = signal<EntrenadorOption[]>([]);
   readonly loading = signal<boolean>(false);
   readonly saving = signal<boolean>(false);
@@ -107,6 +115,20 @@ export class ClasesPageComponent implements OnInit {
     return this.clases().reduce((acc, c) => acc + (c.cuposDisponibles || 0), 0);
   });
 
+  readonly promedioNoShowDetalle = computed(() => {
+    const probabilidades = this.detalleClientes()
+      .map((cliente) => cliente.probNoshow)
+      .filter((probabilidad): probabilidad is number => probabilidad !== null);
+
+    if (probabilidades.length === 0) return 'Sin datos';
+
+    const promedio = probabilidades.reduce((total, probabilidad) => total + probabilidad, 0)
+      / probabilidades.length;
+    return formatearProbNoshow(promedio);
+  });
+
+  readonly formatearProbNoshow = formatearProbNoshow;
+
   ngOnInit(): void {
     this.cargarClases();
     this.cargarEntrenadores();
@@ -157,6 +179,51 @@ export class ClasesPageComponent implements OnInit {
    */
   getResumenNoShow(claseId: number): ClaseNoShowResumen | undefined {
     return this.resumenesNoShow().get(claseId);
+  }
+
+  abrirDetalleClase(clase: ClaseAdmin): void {
+    this.detalleClase.set(clase);
+    this.detalleClientes.set([]);
+    this.errorDetalle.set(null);
+    this.cargarDetalleClientes(clase);
+
+    if (!this.getResumenNoShow(clase.id)) {
+      this.reservasService.getResumenNoShow(clase.id).subscribe({
+        next: (resumen) => {
+          if (resumen) {
+            this.resumenesNoShow.update((map) => new Map(map).set(clase.id, resumen));
+          }
+        }
+      });
+    }
+  }
+
+  cargarDetalleClientes(clase: ClaseAdmin): void {
+    this.loadingDetalle.set(true);
+    this.errorDetalle.set(null);
+
+    this.reservasService.getClientesNoShow(clase.id).subscribe({
+      next: (clientes) => {
+        this.detalleClientes.set(clientes);
+        this.loadingDetalle.set(false);
+      },
+      error: (err) => {
+        this.loadingDetalle.set(false);
+        if (err.status === 403) {
+          this.errorDetalle.set('No tienes permisos de administrador para ver estos datos.');
+        } else if (err.status === 401) {
+          this.errorDetalle.set('Tu sesión ha expirado. Inicia sesión nuevamente.');
+        } else {
+          this.errorDetalle.set('No se pudieron cargar los clientes de esta clase.');
+        }
+      }
+    });
+  }
+
+  cerrarDetalleClase(): void {
+    this.detalleClase.set(null);
+    this.detalleClientes.set([]);
+    this.errorDetalle.set(null);
   }
 
   cargarEntrenadores(): void {

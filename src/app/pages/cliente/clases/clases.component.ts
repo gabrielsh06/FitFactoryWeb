@@ -6,7 +6,7 @@ import { ClaseAdmin } from '../../../core/models/clases.models';
 
 /**
  * Pantalla del cliente: catálogo de clases disponibles para reservar.
- * Al reservar (POST /api/reservas/{claseId}) el backend devuelve la predicción de no-show.
+ * Al reservar se confirma el cupo y se muestra el resultado de la operación.
  * Solo accesible para ROLE_CLIENTE. Todas las llamadas van al backend Spring Boot.
  */
 @Component({

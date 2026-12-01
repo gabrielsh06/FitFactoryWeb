@@ -5,12 +5,12 @@ import { environment } from '../../../environments/environment';
 import {
   ReservaDTO,
   ClaseNoShowResumen,
+  ClienteNoShowDetalleDTO,
   MessageResponse,
 } from '../models/reservas.models';
 
 /**
- * Servicio de reservas y predicción de no-show para el cliente (ROLE_CLIENTE)
- * y el resumen de riesgo no-show para el administrador (ROLE_ADMIN).
+ * Servicio de reservas para clientes y análisis de riesgo exclusivo para administradores.
  *
  * Todas las llamadas se realizan al backend Spring Boot (FitFactoryBackend).
  * Nunca se llama directamente al microservicio Python de predicción.
@@ -24,7 +24,7 @@ export class ReservasService {
 
   /**
    * Crea una reserva en la clase indicada si hay cupos disponibles.
-   * El backend devuelve la reserva con su predicción de no-show.
+   * Devuelve los datos de la reserva; las predicciones no se exponen al cliente.
    * Endpoint: POST /api/reservas/{claseId}  (solo ROLE_CLIENTE)
    */
   reservarClase(claseId: number): Observable<ReservaDTO> {
@@ -33,7 +33,7 @@ export class ReservasService {
 
   /**
    * Lista el historial de reservas de clases del cliente autenticado.
-   * Cada reserva trae sus datos de predicción individuales.
+   * Devuelve el historial de reservas del cliente autenticado.
    * Endpoint: GET /api/reservas/mis-reservas  (solo ROLE_CLIENTE)
    */
   getMisReservas(): Observable<ReservaDTO[]> {
@@ -83,5 +83,11 @@ export class ReservasService {
           return of(null);
         })
       );
+  }
+
+  getClientesNoShow(claseId: number): Observable<ClienteNoShowDetalleDTO[]> {
+    return this.http.get<ClienteNoShowDetalleDTO[]>(
+      `${this.apiUrl}/clases/${claseId}/clientes-no-show`
+    );
   }
 }

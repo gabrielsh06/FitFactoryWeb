@@ -226,7 +226,7 @@
           <div class="resumen-grid">
             <div class="resumen-item">
               <strong class="resumen-valor text-error">{{ resumen.faltasProbables }}</strong>
-              <span class="resumen-texto">Faltas probables (riesgo ALTO)</span>
+              <span class="resumen-texto">Reservas con riesgo alto estimado</span>
             </div>
             <div class="resumen-item">
               <strong class="resumen-valor">{{ resumen.riesgoMedio }}</strong>
@@ -249,6 +249,12 @@
       </div>
 
       <footer class="card-footer">
+        <button
+          class="btn-card-details"
+          (click)="abrirDetalleClase(clase)"
+          type="button">
+          Ver detalles
+        </button>
         <button 
           class="btn-card-edit" 
           (click)="abrirModalEditar(clase)" 
@@ -306,7 +312,7 @@
               <span class="noshow-label">Inscritos</span>
               <strong>{{ resumen.inscritosConfirmados }}</strong>
               <span class="noshow-divider">·</span>
-              <span class="noshow-alto" [class.text-error]="true">{{ resumen.faltasProbables }} faltas probables</span>
+              <span class="noshow-alto" [class.text-error]="true">{{ resumen.faltasProbables }} riesgo alto estimado</span>
               <span class="noshow-divider">·</span>
               <span class="noshow-medio">{{ resumen.riesgoMedio }} medio</span>
               <span class="noshow-divider">·</span>
@@ -318,6 +324,7 @@
             <div *ngIf="!getResumenNoShow(clase.id)" class="noshow-empty">—</div>
           </td>
           <td class="col-actions text-right">
+            <button class="btn-action-sm" (click)="abrirDetalleClase(clase)" type="button">Detalles</button>
             <button class="btn-action-sm" (click)="abrirModalEditar(clase)" type="button">Editar</button>
             <button class="btn-action-sm btn-danger" (click)="confirmarCancelar(clase, $event)" type="button">Cancelar</button>
           </td>
@@ -377,6 +384,102 @@
       <button class="btn-page" [disabled]="currentPage() >= totalPages() - 1 || loading()" (click)="cambiarPagina(totalPages() - 1)" type="button">»</button>
     </div>
   </footer>
+
+  <div class="modal-backdrop" *ngIf="detalleClase() as clase" (click)="cerrarDetalleClase()">
+    <section
+      class="modal-card detalle-clase-modal"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detalleClaseTitulo">
+      <header class="modal-header">
+        <div>
+          <h2 class="modal-title" id="detalleClaseTitulo">{{ clase.titulo }}</h2>
+          <span class="modal-subtitle">{{ clase.categoria }} · {{ clase.fechaHoraInicio | date:'EEEE, dd MMMM, HH:mm' }}</span>
+        </div>
+        <button class="btn-close" (click)="cerrarDetalleClase()" type="button" aria-label="Cerrar detalles">✕</button>
+      </header>
+
+      <div class="modal-body detalle-clase-body">
+        <div class="detalle-clase-meta">
+          <span><strong>Entrenador:</strong> {{ clase.nombreEntrenador || 'Staff FitFactory' }}</span>
+          <span><strong>Sala:</strong> {{ clase.sala }}</span>
+          <span><strong>Cupos:</strong> {{ clase.cuposOcupados }} / {{ clase.cuposTotales }}</span>
+        </div>
+
+        <section class="detalle-estadisticas" *ngIf="getResumenNoShow(clase.id) as resumen">
+          <div class="detalle-stat">
+            <span>Clientes inscritos</span>
+            <strong>{{ resumen.inscritosConfirmados }}</strong>
+          </div>
+          <div class="detalle-stat">
+            <span>Cupos disponibles</span>
+            <strong>{{ resumen.cuposDisponibles }}</strong>
+          </div>
+          <div class="detalle-stat riesgo-alto">
+            <span>Riesgo alto estimado</span>
+            <strong>{{ resumen.faltasProbables }}</strong>
+          </div>
+          <div class="detalle-stat">
+            <span>Riesgo medio</span>
+            <strong>{{ resumen.riesgoMedio }}</strong>
+          </div>
+          <div class="detalle-stat riesgo-bajo">
+            <span>Riesgo bajo</span>
+            <strong>{{ resumen.riesgoBajo }}</strong>
+          </div>
+          <div class="detalle-stat">
+            <span>Probabilidad media estimada</span>
+            <strong>{{ promedioNoShowDetalle() }}</strong>
+          </div>
+        </section>
+
+        <section class="detalle-clientes">
+          <header class="detalle-clientes-header">
+            <div>
+              <h3>Clientes inscritos</h3>
+              <p>Estimaciones del modelo; no representan una asistencia confirmada.</p>
+            </div>
+            <button class="btn-action-sm" (click)="cargarDetalleClientes(clase)" [disabled]="loadingDetalle()" type="button">
+              {{ loadingDetalle() ? 'CARGANDO...' : 'ACTUALIZAR' }}
+            </button>
+          </header>
+
+          <div class="detalle-mensaje" *ngIf="loadingDetalle()" aria-live="polite">
+            Cargando clientes y estimaciones...
+          </div>
+          <div class="detalle-mensaje detalle-error" *ngIf="errorDetalle()" role="alert">
+            {{ errorDetalle() }}
+          </div>
+          <div class="detalle-mensaje" *ngIf="!loadingDetalle() && !errorDetalle() && detalleClientes().length === 0">
+            No hay clientes con reservas confirmadas para esta clase.
+          </div>
+
+          <div class="detalle-clientes-lista" *ngIf="!loadingDetalle() && !errorDetalle() && detalleClientes().length > 0">
+            <article class="detalle-cliente" *ngFor="let cliente of detalleClientes()">
+              <div class="detalle-cliente-identidad">
+                <span class="detalle-cliente-avatar">{{ cliente.nombreCliente.charAt(0).toUpperCase() }}</span>
+                <div>
+                  <strong>{{ cliente.nombreCliente }}</strong>
+                  <span *ngIf="cliente.prediccionFallback">Estimación de contingencia</span>
+                </div>
+              </div>
+              <div class="detalle-cliente-riesgo">
+                <app-badge
+                  [variant]="getBadgeVariantRiesgo(cliente.nivelRiesgo || undefined)"
+                  [text]="cliente.nivelRiesgo || 'PENDIENTE'">
+                </app-badge>
+                <strong *ngIf="cliente.probNoshow !== null; else sinPrediccion">
+                  {{ formatearProbNoshow(cliente.probNoshow) }} estimado
+                </strong>
+                <ng-template #sinPrediccion><span>Sin estimación disponible</span></ng-template>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- MODAL / FORMULARIO CREAR & EDITAR CLASE                               -->

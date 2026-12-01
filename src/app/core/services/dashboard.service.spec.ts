@@ -67,7 +67,7 @@ describe('DashboardService', () => {
     httpMock.verify();
   });
 
-  it('debe obtener la lista de usuarios y permitir clasificar socios vs entrenadores/admins', () => {
+  it('debe obtener todos los usuarios de las páginas y permitir clasificar roles', () => {
     service.obtenerUsuarios().subscribe((usuarios) => {
       expect(usuarios.length).toBe(4);
       const socios = usuarios.filter((u) => u.roles.includes('ROLE_CLIENTE'));
@@ -76,8 +76,34 @@ describe('DashboardService', () => {
       expect(sociosActivos.length).toBe(1);
     });
 
-    const req = httpMock.expectOne(`${environment.apiUrl}/admin/usuarios`);
-    expect(req.request.method).toBe('GET');
+    const reqPrimeraPagina = httpMock.expectOne((req) =>
+      req.url === `${environment.apiUrl}/admin/usuarios` && req.params.get('page') === '0'
+    );
+    expect(reqPrimeraPagina.request.method).toBe('GET');
+    reqPrimeraPagina.flush({
+      content: mockUsuarios.slice(0, 2),
+      number: 0,
+      totalPages: 2,
+    });
+
+    const reqSegundaPagina = httpMock.expectOne((req) =>
+      req.url === `${environment.apiUrl}/admin/usuarios` && req.params.get('page') === '1'
+    );
+    reqSegundaPagina.flush({
+      content: mockUsuarios.slice(2),
+      number: 1,
+      totalPages: 2,
+    });
+  });
+
+  it('conserva compatibilidad cuando el endpoint devuelve un arreglo directo', () => {
+    service.obtenerUsuarios().subscribe((usuarios) => {
+      expect(usuarios).toEqual(mockUsuarios);
+    });
+
+    const req = httpMock.expectOne((request) =>
+      request.url === `${environment.apiUrl}/admin/usuarios` && request.params.get('page') === '0'
+    );
     req.flush(mockUsuarios);
   });
 
@@ -103,7 +129,9 @@ describe('DashboardService', () => {
       expect(futuras[0].cuposDisponibles).toBe(8);
     });
 
-    const req = httpMock.expectOne(`${environment.apiUrl}/clases`);
+    const req = httpMock.expectOne((request) =>
+      request.url === `${environment.apiUrl}/clases` && request.params.get('page') === '0'
+    );
     expect(req.request.method).toBe('GET');
     req.flush({
       content: mockClases,

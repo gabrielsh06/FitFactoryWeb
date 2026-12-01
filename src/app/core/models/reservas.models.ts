@@ -1,6 +1,5 @@
 /**
- * Modelos de reservas y predicción de no-show alineados con FitFactoryBackend (Spring Boot 3).
- * Todas las respuestas de reserva ahora traen los datos de predicción del modelo de no-show.
+ * Modelos de reservas y análisis de no-show administrativo.
  */
 
 export type NivelRiesgo = 'ALTO' | 'MEDIO' | 'BAJO';
@@ -14,10 +13,7 @@ export type NivelRiesgo = 'ALTO' | 'MEDIO' | 'BAJO';
 export const UMBRAL_RIESGO_ALTO = 0.60;
 export const UMBRAL_RIESGO_MEDIO = 0.43;
 
-/**
- * Reserva de clase con los datos de predicción individuales del usuario autenticado (CLIENTE).
- * Mapeado de ReservaResponse del backend.
- */
+/** Reserva de clase del usuario autenticado, sin datos de predicción. */
 export interface ReservaDTO {
   id: number;
   claseId: number;
@@ -28,15 +24,6 @@ export interface ReservaDTO {
   sala: string;
   estado: string;
   fechaReserva?: string;
-  /** Predicción binaria: 0 = posible falta, 1 = asistencia prevista. */
-  prediccionAsistio: number;
-  /** Probabilidad de no-show entre 0 y 1. Para mostrar como porcentaje se multiplica por 100. */
-  probNoshow: number;
-  nivelRiesgo: NivelRiesgo;
-  versionModelo?: string;
-  fechaPrediccion?: string;
-  /** Cuando es true, el resultado es temporal/de contingencia (el servicio del modelo no respondió). */
-  prediccionFallback: boolean;
 }
 
 /**
@@ -58,6 +45,15 @@ export interface ClaseNoShowResumen {
   riesgoBajo: number;
   prediccionesFallback: number;
   prediccionesPendientes: number;
+}
+
+export interface ClienteNoShowDetalleDTO {
+  reservaId: number;
+  nombreCliente: string;
+  probNoshow: number | null;
+  nivelRiesgo: NivelRiesgo | null;
+  prediccionFallback: boolean | null;
+  fechaPrediccion: string | null;
 }
 
 /**
