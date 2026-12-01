@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UsuarioAdminDTO, AdminAccesosStatsDTO, ClaseDTO } from '../models/dashboard.models';
 
@@ -34,6 +34,13 @@ export class DashboardService {
    * Obtiene las clases programadas para la semana actual.
    */
   obtenerClases(): Observable<ClaseDTO[]> {
-    return this.http.get<ClaseDTO[]>(`${this.apiUrl}/clases`);
+    return this.http.get<ClaseDTO[] | { content?: ClaseDTO[] }>(`${this.apiUrl}/clases`).pipe(
+      map((respuesta) => {
+        if (Array.isArray(respuesta)) {
+          return respuesta;
+        }
+        return Array.isArray(respuesta?.content) ? respuesta.content : [];
+      })
+    );
   }
 }

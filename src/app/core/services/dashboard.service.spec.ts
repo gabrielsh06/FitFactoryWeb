@@ -105,6 +105,12 @@ describe('DashboardService', () => {
 
     const req = httpMock.expectOne(`${environment.apiUrl}/clases`);
     expect(req.request.method).toBe('GET');
-    req.flush(mockClases);
+    req.flush({
+      content: mockClases,
+      totalElements: mockClases.length,
+      totalPages: 1,
+      size: 10,
+      number: 0,
+    });
   });
 });
