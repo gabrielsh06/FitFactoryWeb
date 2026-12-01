@@ -27,13 +27,13 @@ import { UsuarioAdminDTO, AdminAccesosStatsDTO, ClaseDTO } from '../../core/mode
           <button 
             class="btn-pill-refresh" 
             (click)="cargarDatos()" 
-            [disabled]="loading()"
+            [disabled]="loading() || loadingClases()"
             type="button"
             title="Recargar métricas en tiempo real">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [class.spinning]="loading()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [class.spinning]="loading() || loadingClases()">
               <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
             </svg>
-            <span>{{ loading() ? 'ACTUALIZANDO...' : 'ACTUALIZAR DATOS' }}</span>
+            <span>{{ loading() || loadingClases() ? 'ACTUALIZANDO...' : 'ACTUALIZAR DATOS' }}</span>
           </button>
         </div>
       </div>
@@ -104,13 +104,19 @@ import { UsuarioAdminDTO, AdminAccesosStatsDTO, ClaseDTO } from '../../core/mode
         </div>
 
         <!-- Estado de carga -->
-        <div class="state-loading" *ngIf="loading() && clases().length === 0">
+        <div class="state-loading" *ngIf="loadingClases() && clases().length === 0">
           <span class="spinner-white"></span>
           <span>Consultando calendario de clases...</span>
         </div>
 
+        <div class="state-empty" *ngIf="!loadingClases() && clasesError()" role="alert">
+          <span class="empty-title">No se pudo cargar el calendario de clases</span>
+          <span class="empty-sub">{{ clasesError() }}</span>
+          <button class="btn-retry" (click)="cargarClases()" type="button">Reintentar</button>
+        </div>
+
         <!-- Sin clases futuras -->
-        <div class="state-empty" *ngIf="!loading() && clasesFuturas().length === 0">
+        <div class="state-empty" *ngIf="!loadingClases() && !clasesError() && clasesFuturas().length === 0">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
             <line x1="16" y1="2" x2="16" y2="6"></line>
@@ -572,7 +578,9 @@ export class DashboardPageComponent implements OnInit {
   private dashboardService = inject(DashboardService);
 
   readonly loading = signal<boolean>(true);
+  readonly loadingClases = signal<boolean>(true);
   readonly error = signal<string | null>(null);
+  readonly clasesError = signal<string | null>(null);
 
   // Datos reales en Signals
   readonly usuarios = signal<UsuarioAdminDTO[]>([]);
@@ -640,16 +648,15 @@ export class DashboardPageComponent implements OnInit {
   cargarDatos(): void {
     this.loading.set(true);
     this.error.set(null);
+    this.cargarClases();
 
     forkJoin({
       usuarios: this.dashboardService.obtenerUsuarios(),
-      accesos: this.dashboardService.obtenerEstadisticasAccesos(),
-      clases: this.dashboardService.obtenerClases()
+      accesos: this.dashboardService.obtenerEstadisticasAccesos()
     }).subscribe({
-      next: ({ usuarios, accesos, clases }) => {
+      next: ({ usuarios, accesos }) => {
         this.usuarios.set(usuarios || []);
         this.accesosStats.set(accesos || null);
-        this.clases.set(clases || []);
         this.loading.set(false);
       },
       error: (err) => {
@@ -660,6 +667,28 @@ export class DashboardPageComponent implements OnInit {
           this.error.set('Tu sesión ha expirado. Por favor ingresa nuevamente.');
         } else {
           this.error.set('Error al conectar con FitFactoryBackend. Verifica que el servidor esté activo en el puerto 8082.');
+        }
+      }
+    });
+  }
+
+  cargarClases(): void {
+    this.loadingClases.set(true);
+    this.clasesError.set(null);
+
+    this.dashboardService.obtenerClases().subscribe({
+      next: (clases) => {
+        this.clases.set(clases || []);
+        this.loadingClases.set(false);
+      },
+      error: (err) => {
+        this.loadingClases.set(false);
+        if (err.status === 403) {
+          this.clasesError.set('No tienes permisos para consultar las clases.');
+        } else if (err.status === 401) {
+          this.clasesError.set('Tu sesión ha expirado. Inicia sesión nuevamente.');
+        } else {
+          this.clasesError.set('Error al conectar con FitFactoryBackend.');
         }
       }
     });
