@@ -265,7 +265,7 @@
           class="btn-card-delete" 
           (click)="confirmarCancelar(clase, $event)" 
           type="button">
-          Cancelar
+          Eliminar
         </button>
       </footer>
     </div>
@@ -326,7 +326,7 @@
           <td class="col-actions text-right">
             <button class="btn-action-sm" (click)="abrirDetalleClase(clase)" type="button">Detalles</button>
             <button class="btn-action-sm" (click)="abrirModalEditar(clase)" type="button">Editar</button>
-            <button class="btn-action-sm btn-danger" (click)="confirmarCancelar(clase, $event)" type="button">Cancelar</button>
+            <button class="btn-action-sm btn-danger" (click)="confirmarCancelar(clase, $event)" type="button">Eliminar</button>
           </td>
         </tr>
       </tbody>
@@ -582,23 +582,23 @@
     </div>
   </div>
 
-  <!-- MODAL DE CONFIRMACIÓN DE CANCELACIÓN -->
+  <!-- MODAL DE CONFIRMACIÓN DE ELIMINACIÓN -->
   <div class="modal-backdrop" *ngIf="deleteModalOpen()" (click)="cerrarDeleteModal()">
     <div class="modal-card modal-card-sm" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
       <header class="modal-header">
-        <h2 class="modal-title text-error">¿Cancelar esta clase?</h2>
+        <h2 class="modal-title text-error">¿Eliminar esta clase?</h2>
         <button class="btn-close" (click)="cerrarDeleteModal()" type="button">✕</button>
       </header>
       <div class="modal-body">
         <p class="modal-desc">
-          Estás por cancelar la sesión <strong>"{{ claseToDelete()?.titulo }}"</strong>. 
-          Los socios inscritos no podrán ingresar y se liberará la sala.
+          Se eliminará la clase <strong>"{{ claseToDelete()?.titulo }}"</strong> y su historial de reservas canceladas.
+          Solo se permite eliminar clases sin socios inscritos.
         </p>
       </div>
       <footer class="modal-footer">
         <button class="btn-secondary" (click)="cerrarDeleteModal()" type="button">Volver</button>
         <button class="btn-danger-confirm" [disabled]="saving()" (click)="ejecutarCancelacion()" type="button">
-          {{ saving() ? 'CANCELANDO...' : 'SÍ, CANCELAR CLASE' }}
+          {{ saving() ? 'ELIMINANDO...' : 'SÍ, ELIMINAR CLASE' }}
         </button>
       </footer>
     </div>

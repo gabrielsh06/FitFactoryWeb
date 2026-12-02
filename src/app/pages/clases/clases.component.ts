@@ -328,9 +328,9 @@ export class ClasesPageComponent implements OnInit {
           this.saving.set(false);
           this.cerrarModal();
         },
-        error: () => {
+        error: (err) => {
           this.saving.set(false);
-          this.errorMessage.set('Error al actualizar la clase.');
+          this.errorMessage.set(err.error?.message || 'Error al actualizar la clase.');
         }
       });
     } else {
@@ -367,15 +367,15 @@ export class ClasesPageComponent implements OnInit {
       next: () => {
         this.clases.update(list => list.filter(c => c.id !== clase.id));
         this.totalElements.update(n => Math.max(0, n - 1));
-        this.mostrarExito(`La clase "${clase.titulo}" fue cancelada.`);
+        this.mostrarExito(`La clase "${clase.titulo}" fue eliminada.`);
         this.saving.set(false);
         this.deleteModalOpen.set(false);
         this.claseToDelete.set(null);
       },
-      error: () => {
+      error: (err) => {
         this.saving.set(false);
         this.deleteModalOpen.set(false);
-        this.errorMessage.set('No se pudo cancelar la clase.');
+        this.errorMessage.set(err.error?.message || 'No se pudo eliminar la clase.');
       }
     });
   }
