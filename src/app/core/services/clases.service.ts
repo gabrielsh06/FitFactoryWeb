@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { DashboardService } from './dashboard.service';
 import { ClaseAdmin, ClaseFormData, EntrenadorOption } from '../models/clases.models';
 import { PageResponse } from '../models/socios.models';
 
@@ -10,6 +11,7 @@ import { PageResponse } from '../models/socios.models';
 })
 export class ClasesService {
   private readonly http = inject(HttpClient);
+  private readonly dashboardService = inject(DashboardService);
   private readonly apiUrl = environment.apiUrl;
 
   /**
@@ -93,25 +95,16 @@ export class ClasesService {
   }
 
   /**
-   * Obtiene la lista de usuarios con rol de entrenador para asignación en el formulario.
-   * Endpoint: GET /api/admin/usuarios
+   * Obtiene los entrenadores y administradores de todas las páginas de usuarios.
    */
   getEntrenadores(): Observable<EntrenadorOption[]> {
-    return this.http.get<any>(`${this.apiUrl}/admin/usuarios`).pipe(
-      map(res => {
-        const usuarios = Array.isArray(res) ? res : (res?.content || []);
-        const entrenadores = usuarios
-          .filter((u: any) => u.roles && (u.roles.includes('ROLE_ENTRENADOR') || u.roles.includes('ROLE_ADMIN')))
-          .map((u: any) => ({
-            id: u.id,
-            nombre: u.nombre,
-            email: u.email
-          }));
-
-        return entrenadores.length > 0
-          ? entrenadores
-          : [];
-      })
+    return this.dashboardService.obtenerUsuarios().pipe(
+      map(usuarios => usuarios
+        .filter(usuario =>
+          usuario.roles.includes('ROLE_ENTRENADOR') || usuario.roles.includes('ROLE_ADMIN')
+        )
+        .map(({ id, nombre, email }) => ({ id, nombre, email }))
+      )
     );
   }
 

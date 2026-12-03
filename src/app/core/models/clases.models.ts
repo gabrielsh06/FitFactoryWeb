@@ -21,6 +21,7 @@ export interface ClaseAdmin {
  * DTO para la creación y edición de clases (ClaseRequest de Spring Boot).
  */
 export interface ClaseFormData {
+  entrenadorId: number;
   titulo: string;
   categoria: string;
   fechaHoraInicio: string; // ISO 8601 string: YYYY-MM-DDTHH:mm:ss

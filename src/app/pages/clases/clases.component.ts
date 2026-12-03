@@ -62,7 +62,7 @@ export class ClasesPageComponent implements OnInit {
   claseForm: FormGroup = this.fb.group({
     titulo: ['', [Validators.required, Validators.minLength(3)]],
     categoria: ['Funcional', Validators.required],
-    entrenadorId: [1, Validators.required],
+    entrenadorId: [null, Validators.required],
     sala: ['Sala A', Validators.required],
     fecha: ['', Validators.required],
     horaInicio: ['', Validators.required],
@@ -230,7 +230,12 @@ export class ClasesPageComponent implements OnInit {
     this.clasesService.getEntrenadores().subscribe({
       next: (data) => {
         this.entrenadores.set(data);
-      }
+        const entrenadorActual = Number(this.claseForm.get('entrenadorId')?.value);
+        if (!data.some((entrenador) => entrenador.id === entrenadorActual)) {
+          this.claseForm.patchValue({ entrenadorId: data[0]?.id ?? null });
+        }
+      },
+      error: () => this.errorMessage.set('No se pudieron cargar los entrenadores.')
     });
   }
 
@@ -258,7 +263,7 @@ export class ClasesPageComponent implements OnInit {
     this.claseForm.reset({
       titulo: '',
       categoria: 'Funcional',
-      entrenadorId: this.entrenadores().length > 0 ? this.entrenadores()[0].id : 1,
+      entrenadorId: this.entrenadores()[0]?.id ?? null,
       sala: 'Sala Principal',
       fecha: fechaDefecto,
       horaInicio: '08:00',
@@ -281,7 +286,7 @@ export class ClasesPageComponent implements OnInit {
     this.claseForm.patchValue({
       titulo: clase.titulo,
       categoria: clase.categoria,
-      entrenadorId: clase.entrenadorId || 1,
+      entrenadorId: clase.entrenadorId ?? this.entrenadores()[0]?.id ?? null,
       sala: clase.sala,
       fecha: fechaStr,
       horaInicio: horaIniStr,
@@ -310,6 +315,7 @@ export class ClasesPageComponent implements OnInit {
     const payload: ClaseFormData = {
       titulo: val.titulo,
       categoria: val.categoria,
+      entrenadorId: Number(val.entrenadorId),
       fechaHoraInicio,
       fechaHoraFin,
       sala: val.sala,

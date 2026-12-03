@@ -533,10 +533,14 @@
             <div class="form-group">
               <label for="entrenadorInput" class="form-label">Instructor Asignado *</label>
               <select id="entrenadorInput" formControlName="entrenadorId" class="form-control">
-                <option *ngFor="let coach of entrenadores()" [value]="coach.id">
+                <option [ngValue]="null" disabled>Selecciona un instructor</option>
+                <option *ngFor="let coach of entrenadores()" [ngValue]="coach.id">
                   {{ coach.nombre }}
                 </option>
               </select>
+              <span class="form-error" *ngIf="claseForm.get('entrenadorId')?.touched && claseForm.get('entrenadorId')?.invalid">
+                Selecciona un instructor válido.
+              </span>
             </div>
           </div>
 
