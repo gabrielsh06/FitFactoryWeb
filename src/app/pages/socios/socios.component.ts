@@ -2,6 +2,7 @@ import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BadgeComponent } from '../../shared/components/badge/badge.component';
+import { DashboardService } from '../../core/services/dashboard.service';
 import { SociosService } from '../../core/services/socios.service';
 import { SocioAdmin } from '../../core/models/socios.models';
 
@@ -14,12 +15,16 @@ import { SocioAdmin } from '../../core/models/socios.models';
 })
 export class SociosPageComponent implements OnInit {
   private readonly sociosService = inject(SociosService);
+  private readonly dashboardService = inject(DashboardService);
 
   // Estados Reactivos Principales (Signals)
   readonly socios = signal<SocioAdmin[]>([]);
+  readonly sociosGlobales = signal<SocioAdmin[]>([]);
   readonly loading = signal<boolean>(false);
+  readonly loadingMetricas = signal<boolean>(false);
   readonly updating = signal<boolean>(false);
   readonly errorMessage = signal<string | null>(null);
+  readonly errorMetricas = signal<string | null>(null);
   readonly successMessage = signal<string | null>(null);
 
   // Paginación (Signals)
@@ -66,12 +71,33 @@ export class SociosPageComponent implements OnInit {
   });
 
   // Métricas rápidas de los socios
-  readonly totalActivos = computed(() => this.socios().filter(s => s.estadoActivo).length);
-  readonly totalEntrenadores = computed(() => this.socios().filter(s => s.roles.includes('ROLE_ENTRENADOR')).length);
-  readonly totalAdmins = computed(() => this.socios().filter(s => s.roles.includes('ROLE_ADMIN')).length);
+  readonly totalActivos = computed(() => this.sociosGlobales().filter(s => s.estadoActivo).length);
+  readonly totalEntrenadores = computed(() => this.sociosGlobales().filter(s => s.roles.includes('ROLE_ENTRENADOR')).length);
+  readonly totalAdmins = computed(() => this.sociosGlobales().filter(s => s.roles.includes('ROLE_ADMIN')).length);
 
   ngOnInit(): void {
+    this.actualizarDatos();
+  }
+
+  actualizarDatos(): void {
     this.cargarSocios();
+    this.cargarMetricasGlobales();
+  }
+
+  cargarMetricasGlobales(): void {
+    this.loadingMetricas.set(true);
+    this.errorMetricas.set(null);
+
+    this.dashboardService.obtenerUsuarios().subscribe({
+      next: (usuarios) => {
+        this.sociosGlobales.set(usuarios);
+        this.loadingMetricas.set(false);
+      },
+      error: () => {
+        this.loadingMetricas.set(false);
+        this.errorMetricas.set('No se pudieron cargar las métricas globales de socios.');
+      }
+    });
   }
 
   cargarSocios(): void {
@@ -121,6 +147,9 @@ export class SociosPageComponent implements OnInit {
         this.socios.update(list =>
           list.map(s => s.id === socio.id ? { ...s, estadoActivo: !s.estadoActivo } : s)
         );
+        this.sociosGlobales.update(list =>
+          list.map(s => s.id === socio.id ? { ...s, estadoActivo: !s.estadoActivo } : s)
+        );
 
         if (this.selectedSocio()?.id === socio.id) {
           this.selectedSocio.update(s => s ? { ...s, estadoActivo: !s.estadoActivo } : null);
@@ -146,6 +175,9 @@ export class SociosPageComponent implements OnInit {
     this.sociosService.actualizarRol(socio.id, nuevoRol).subscribe({
       next: (res) => {
         this.socios.update(list =>
+          list.map(s => s.id === socio.id ? { ...s, roles: [nuevoRol] } : s)
+        );
+        this.sociosGlobales.update(list =>
           list.map(s => s.id === socio.id ? { ...s, roles: [nuevoRol] } : s)
         );
 

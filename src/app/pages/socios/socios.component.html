@@ -13,8 +13,8 @@
     <div class="header-actions">
       <button 
         class="btn-refresh" 
-        (click)="cargarSocios()" 
-        [disabled]="loading() || updating()"
+        (click)="actualizarDatos()"
+        [disabled]="loading() || loadingMetricas() || updating()"
         type="button"
         title="Sincronizar datos con backend">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" [class.spinning]="loading()">
@@ -40,29 +40,34 @@
       <line x1="12" y1="16" x2="12.01" y2="16"></line>
     </svg>
     <span>{{ errorMessage() }}</span>
-    <button class="btn-retry" (click)="cargarSocios()" type="button">Reintentar</button>
+    <button class="btn-retry" (click)="actualizarDatos()" type="button">Reintentar</button>
   </div>
 
   <!-- TARJETAS DE RESUMEN RÁPIDO -->
+  <div class="alert alert-error" *ngIf="errorMetricas()" role="alert">
+    <span>{{ errorMetricas() }}</span>
+    <button class="btn-retry" (click)="cargarMetricasGlobales()" type="button">Reintentar métricas</button>
+  </div>
+
   <section class="summary-cards" aria-label="Métricas de socios">
     <div class="summary-card">
       <span class="summary-label">Total en Base</span>
-      <strong class="summary-value">{{ totalElements() }}</strong>
+      <strong class="summary-value">{{ loading() ? '—' : totalElements() }}</strong>
       <span class="summary-sub">Socios registrados</span>
     </div>
     <div class="summary-card">
-      <span class="summary-label">Activos en Página</span>
-      <strong class="summary-value text-success">{{ totalActivos() }}</strong>
+      <span class="summary-label">Activos</span>
+      <strong class="summary-value text-success">{{ loadingMetricas() ? '—' : totalActivos() }}</strong>
       <span class="summary-sub">Con acceso habilitado</span>
     </div>
     <div class="summary-card">
       <span class="summary-label">Entrenadores</span>
-      <strong class="summary-value text-blue">{{ totalEntrenadores() }}</strong>
+      <strong class="summary-value text-blue">{{ loadingMetricas() ? '—' : totalEntrenadores() }}</strong>
       <span class="summary-sub">Staff técnico</span>
     </div>
     <div class="summary-card">
       <span class="summary-label">Administradores</span>
-      <strong class="summary-value text-purple">{{ totalAdmins() }}</strong>
+      <strong class="summary-value text-purple">{{ loadingMetricas() ? '—' : totalAdmins() }}</strong>
       <span class="summary-sub">Gestión total</span>
     </div>
   </section>
